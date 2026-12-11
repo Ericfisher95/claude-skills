@@ -39,17 +39,20 @@ description: >-
    - 渲染前必跑 `npm.cmd run typecheck`（退出码 `0`）；渲染后必跑 `python scripts/finalize_video.py` 做 `-14 LUFS` 响度标准化、`+faststart` 与 `ffprobe` 参数校验。
    - 关键节点同步更新 `episodes/pipeline-state.json`，确保实时看板自动刷新。
 
-## Claude + Antigravity 协同流水线（已定稿）
-当环境已安装并登录 `claude` CLI（Claude Code）时，按以下 4 步零复制接力推进新集数（如 `ep03` 侏罗纪、`ep04` 白垩纪）：
+## Claude + Antigravity 协同分工（严格按 `WORKFLOW_SPLIT.md` 执行）
+《地球大重启》系列每集（`epXX`）严格按项目根目录 `WORKFLOW_SPLIT.md` 执行分工与交接：
 
-1. **科学事实打底（Antigravity）**：联网核查权威古生物/地质资料，输出《科学事实底稿》`episodes/<ep>-research.md`（年代跨度、气候氧含量、代表物种、灭绝/演化诱因，严防跨时代物种穿帮）。
-2. **创意与 18 拍分镜蓝图（Claude）**：在系列锁定画风（路线 A 混知霓虹卡通 / 路线 B 暗黑油画）框架内，由 Claude（`claude -p`）读取 `episodes/<ep>-research.md` 与 `episodes/series-plan.json`，参考 `episodes/ep02-bob.json` 结构，直接输出 6 幕 × 3 拍 = 18 拍的 `episodes/<ep>-bob.json` 初稿（含口播词 `text`、`displayText`、`highlight`、`visualCue`、`bBeatAndHud`、`sfxAndTransition` 及本集新角色人设/笑点）。
-3. **交叉核对 + 全自动施工（Antigravity）**：
-   - 对照底稿交叉核对 `episodes/<ep>-bob.json` 的科学准确性，无硬伤则自动冻结进入制作（不打断用户）；
-   - 运行 `python scripts/generate_tts.py` 生成音频与 `timing.json`，按真实 `startSec` 编写 Remotion 动画、字幕与导游动作；
-   - 运行 `build_sfx_bed` 生成拟音轨并混入 BGM；
-   - 运行 `python scripts/export_review_stills.py` 导出 **12 帧审片墙**，Antigravity 先自检一轮安全区遮挡与穿帮。
-4. **唯一人工闸门 & 终版交付**：仅在 **12 帧审片墙** 阶段请用户拍板（局部修改用 `--only` 重出）；确认通过后运行 `npm.cmd run typecheck` + `python scripts/finalize_video.py` 交付 `-14 LUFS` 终版 MP4。
+- **Antigravity 负责**：
+  1. 联网查证权威资料，写出《科学事实底稿》`episodes/epXX-research.md`（单页事实表：`事实｜数值｜来源｜可信度`）。
+  2. 对照底稿复核 `episodes/epXX-bob.json`，科学硬伤/数字/来源问题写入 `episodes/epXX-factcheck.md`（只写问题，每条一行 `幕号｜秒数｜现象｜建议`）。
+  3. 运行 `python scripts/generate_tts.py episodes/epXX-bob.json` 生成配音和词级时间轴（超时 60–75s 报告 Claude 压缩，不自行删句）。
+  4. 渲染低清预览 `out/epXX-v2-preview.mp4`，生成联系表并按自检清单逐帧检查（含 `freezedetect` 1.5s 静止检测），问题写入 `episodes/epXX-review-notes.md`（最多 15 条，不贴图给 Claude；全部无问题只写一行 `无问题，可出审片墙`）。
+  5. 导出 12 帧审片墙（`export_review_stills.py`）并更新看板 `http://127.0.0.1:8765`。
+  6. 审片通过后：运行 `build_sfx_bed.py`（注：`build_sfx_bed_v2.py` 仅限 EP02）+ `npm.cmd run typecheck` + `npx.cmd remotion render` + `finalize_video.py` 交付 `-14 LUFS` 终版 MP4。
+- **Claude 负责**：写台词与 6 幕 18 拍 `episodes/epXX-bob.json`、写 `src/v2/epXXActs*.tsx` 六幕动画代码，并按 `review-notes.md` / `factcheck.md` 修改。
+- **两条硬边界（必须遵守）**：
+  1. **绝不修改** `src/v2/` 和 `src/*BobV2.tsx` 里的动画代码，也**绝不修改**台词；发现问题写进 `episodes/epXX-review-notes.md` 或 `episodes/epXX-factcheck.md` 交回 Claude 修改。
+  2. **每完成一步**，必须在 `episodes/pipeline-state.json` 的 `note` 字段写入一句当前状态。
 
 ## v2 标准（2026-12 起默认，源自 EP02 v2：Gemini 剧本 × Claude 工程）
 
