@@ -39,6 +39,18 @@ description: >-
    - 渲染前必跑 `npm.cmd run typecheck`（退出码 `0`）；渲染后必跑 `python scripts/finalize_video.py` 做 `-14 LUFS` 响度标准化、`+faststart` 与 `ffprobe` 参数校验。
    - 关键节点同步更新 `episodes/pipeline-state.json`，确保实时看板自动刷新。
 
+## Claude + Antigravity 协同流水线（已定稿）
+当环境已安装并登录 `claude` CLI（Claude Code）时，按以下 4 步零复制接力推进新集数（如 `ep03` 侏罗纪、`ep04` 白垩纪）：
+
+1. **科学事实打底（Antigravity）**：联网核查权威古生物/地质资料，输出《科学事实底稿》`episodes/<ep>-research.md`（年代跨度、气候氧含量、代表物种、灭绝/演化诱因，严防跨时代物种穿帮）。
+2. **创意与 18 拍分镜蓝图（Claude）**：在系列锁定画风（路线 A 混知霓虹卡通 / 路线 B 暗黑油画）框架内，由 Claude（`claude -p`）读取 `episodes/<ep>-research.md` 与 `episodes/series-plan.json`，参考 `episodes/ep02-bob.json` 结构，直接输出 6 幕 × 3 拍 = 18 拍的 `episodes/<ep>-bob.json` 初稿（含口播词 `text`、`displayText`、`highlight`、`visualCue`、`bBeatAndHud`、`sfxAndTransition` 及本集新角色人设/笑点）。
+3. **交叉核对 + 全自动施工（Antigravity）**：
+   - 对照底稿交叉核对 `episodes/<ep>-bob.json` 的科学准确性，无硬伤则自动冻结进入制作（不打断用户）；
+   - 运行 `python scripts/generate_tts.py` 生成音频与 `timing.json`，按真实 `startSec` 编写 Remotion 动画、字幕与导游动作；
+   - 运行 `build_sfx_bed` 生成拟音轨并混入 BGM；
+   - 运行 `python scripts/export_review_stills.py` 导出 **12 帧审片墙**，Antigravity 先自检一轮安全区遮挡与穿帮。
+4. **唯一人工闸门 & 终版交付**：仅在 **12 帧审片墙** 阶段请用户拍板（局部修改用 `--only` 重出）；确认通过后运行 `npm.cmd run typecheck` + `python scripts/finalize_video.py` 交付 `-14 LUFS` 终版 MP4。
+
 ## v2 标准（2026-12 起默认，源自 EP02 v2：Gemini 剧本 × Claude 工程）
 
 ### 剧本层
